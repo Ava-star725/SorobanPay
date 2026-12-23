@@ -80,6 +80,9 @@ Pull requests run backend type checking, unit tests, and integration tests with
 See [CI quality gates](docs/ci-quality-gates.md) for local commands and rollback
 guidance.
 
+See [audit retention and merchant session revocation](docs/audit-retention.md)
+for the `POST /api/v1/auth/revoke` behavior, retention schedule, and legal-hold fields.
+
 ## Troubleshooting
 
 If you encounter issues with the event indexer, webhooks, the payment scheduler, or the database, see the dedicated guide:
