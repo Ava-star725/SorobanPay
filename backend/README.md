@@ -1,5 +1,13 @@
 # SorobanPay Backend
 
+## Outbound provider timeout configuration
+
+RPC, webhook, SMS, and push provider calls use bounded operation timeouts.
+Configure SMS and push provider limits with `SMS_PROVIDER_TIMEOUT_MS` and
+`PUSH_PROVIDER_TIMEOUT_MS` (10 seconds by default). Timeout failures are surfaced
+as provider request errors so workers can apply existing retry and recovery behavior
+rather than occupying capacity indefinitely.
+
 Backend service for merchant payout scheduling and event indexing for SorobanPay.
 
 ## Features
@@ -73,31 +81,18 @@ GET /api/summaries/:id
 - **Daily Summaries**: 1:00 AM every day
 - **Weekly Summaries**: 2:00 AM every Sunday
 
-## CI Quality Gates
+## Event Indexer Recovery
 
-Pull requests run backend type checking, unit tests, and integration tests with
-`npm ci`. These checks require no production credentials or external services.
-See [CI quality gates](docs/ci-quality-gates.md) for local commands and rollback
-guidance.
+The EventIndexer tracks its position using the highest `ledgerTimestamp` stored in the `Event` table. If the process crashes, it auto-resumes from `MAX(ledgerTimestamp) - 2` ledgers (the safe replay bound) on the next start — no manual cursor reset is needed.
 
-See [audit retention and merchant session revocation](docs/audit-retention.md)
-for the `POST /api/v1/auth/revoke` behavior, retention schedule, and legal-hold fields.
+For detailed recovery procedures, including read-only diagnosis queries, state-changing recovery steps, a testnet walkthrough with expected console output, and verification steps before resuming normal operation, see [`docs/indexer-recovery.md`](docs/indexer-recovery.md).
 
-## Troubleshooting
+Relevant methods on `EventIndexer`:
 
-If you encounter issues with the event indexer, webhooks, the payment scheduler, or the database, see the dedicated guide:
-
-**[docs/troubleshooting-backend.md](../docs/troubleshooting-backend.md)**
-
-Common issues covered:
-- Indexer lag / RPC rate limiting
-- Duplicate payment records
-- Webhooks not delivering
-- `401 Unauthorized` / `503` errors
-- Cancel events missing from the audit trail
-- Re-indexing from a specific ledger
-
----
+| Method | Description |
+|---|---|
+| `getCheckpoint()` | Returns `MAX(ledgerTimestamp)` from the Event table, or `0` if empty |
+| `getSafeReplayLedger(checkpoint, buffer?)` | Returns `checkpoint - buffer` (default buffer = 2), minimum 0 |
 
 ## Project Structure
 
